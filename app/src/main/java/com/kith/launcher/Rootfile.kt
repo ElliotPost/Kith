@@ -64,6 +64,7 @@ private fun iconFor(f: File): String {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RootfileApp(onClose: () -> Unit, onOpenPy: (String) -> Unit) {
     val ctx = LocalContext.current
@@ -73,6 +74,8 @@ fun RootfileApp(onClose: () -> Unit, onOpenPy: (String) -> Unit) {
     var cur by remember { mutableStateOf(root) }
     val granted = remember(tick, refresh) { hasFileAccess(ctx) }
     var newFolder by remember { mutableStateOf(false) }
+    var target by remember { mutableStateOf<File?>(null) }
+    var mode by remember { mutableStateOf("menu") }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh++ }
 
     val files = remember(cur, refresh, granted) {
@@ -160,13 +163,16 @@ fun RootfileApp(onClose: () -> Unit, onOpenPy: (String) -> Unit) {
             if (files.isEmpty()) item { Text("This folder is empty", color = WSub, fontSize = 13.sp, modifier = Modifier.padding(16.dp)) }
             items(files) { f ->
                 Row(
-                    Modifier.fillMaxWidth().clickable {
-                        when {
-                            f.isDirectory -> cur = f
-                            f.extension.lowercase() == "py" -> onOpenPy(f.path)
-                            else -> Toast.makeText(ctx, "No preview for .${f.extension} yet", Toast.LENGTH_SHORT).show()
-                        }
-                    }.padding(horizontal = 12.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().combinedClickable(
+                        onClick = {
+                            when {
+                                f.isDirectory -> cur = f
+                                f.extension.lowercase() == "py" -> onOpenPy(f.path)
+                                else -> Toast.makeText(ctx, "No preview for .${f.extension} yet", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        onLongClick = { target = f; mode = "menu" }
+                    ).padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(iconFor(f), fontSize = 22.sp)
@@ -182,6 +188,10 @@ fun RootfileApp(onClose: () -> Unit, onOpenPy: (String) -> Unit) {
         Text("${files.size} items", color = WSub, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
     }
 
+    target?.let { t ->
+        FileActions(t, mode, { mode = it }) { target = null; refresh++ }
+    }
+
     if (newFolder) {
         var name by remember { mutableStateOf("") }
         AlertDialog(
@@ -195,6 +205,46 @@ fun RootfileApp(onClose: () -> Unit, onOpenPy: (String) -> Unit) {
                 }) { Text("Create") }
             },
             dismissButton = { TextButton(onClick = { newFolder = false }) { Text("Cancel") } }
+        )
+    }
+}
+
+@Composable
+private fun FileActions(t: File, mode: String, setMode: (String) -> Unit, onDone: () -> Unit) {
+    when (mode) {
+        "rename" -> {
+            var n by remember { mutableStateOf(t.name) }
+            AlertDialog(
+                onDismissRequest = onDone,
+                title = { Text("Rename") },
+                text = { TextField(value = n, onValueChange = { n = it }, singleLine = true) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        if (n.isNotBlank() && n != t.name) t.renameTo(File(t.parentFile, n.trim()))
+                        onDone()
+                    }) { Text("Rename") }
+                },
+                dismissButton = { TextButton(onClick = onDone) { Text("Cancel") } }
+            )
+        }
+        "delete" -> AlertDialog(
+            onDismissRequest = onDone,
+            title = { Text("Delete ${t.name}?") },
+            text = { Text(if (t.isDirectory) "This folder and everything in it will be deleted." else "This can't be undone.") },
+            confirmButton = { TextButton(onClick = { t.deleteRecursively(); onDone() }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = onDone) { Text("Cancel") } }
+        )
+        else -> AlertDialog(
+            onDismissRequest = onDone,
+            title = { Text(t.name, maxLines = 1) },
+            text = {
+                Column {
+                    TextButton(onClick = { setMode("rename") }) { Text("Rename") }
+                    TextButton(onClick = { setMode("delete") }) { Text("Delete") }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = onDone) { Text("Close") } }
         )
     }
 }

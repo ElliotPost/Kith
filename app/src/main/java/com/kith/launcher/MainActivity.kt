@@ -85,6 +85,9 @@ fun KithRoot() {
     var open by remember { mutableStateOf<String?>(null) }
     var drawer by remember { mutableStateOf(false) }
     var pendingPy by remember { mutableStateOf<String?>(null) }
+    var apps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
+    var pins by remember { mutableStateOf(loadPins(ctx)) }
+    LaunchedEffect(tick) { apps = withContext(Dispatchers.Default) { loadApps(ctx) } }
 
     BackHandler(enabled = open != null || drawer) {
         if (drawer) drawer = false else open = null
@@ -106,9 +109,9 @@ fun KithRoot() {
                         "code" -> CodehubApp(initialPath = pendingPy, onClose = { open = null; pendingPy = null })
                         "term" -> TerminalApp(onClose = { open = null })
                     }
-                    if (drawer) Launchpad(onClose = { drawer = false })
+                    if (drawer) Launchpad(apps, pins, onPin = { pins = togglePin(ctx, pins, it) }, onClose = { drawer = false })
                 }
-                Dock(open, onOpen = { open = it; drawer = false }, onApps = { drawer = !drawer })
+                Dock(open, pins.mapNotNull { p -> apps.find { it.pkg == p } }, onOpen = { open = it; drawer = false }, onApps = { drawer = !drawer })
             }
         }
     }
@@ -224,16 +227,27 @@ fun Desktop() {
 }
 
 @Composable
-fun Dock(open: String?, onOpen: (String) -> Unit, onApps: () -> Unit) {
+fun Dock(open: String?, pinned: List<AppEntry>, onOpen: (String) -> Unit, onApps: () -> Unit) {
+    val ctx = LocalContext.current
     Box(Modifier.fillMaxWidth().padding(bottom = 8.dp, top = 4.dp), contentAlignment = Alignment.Center) {
         Row(
             Modifier.clip(RoundedCornerShape(22.dp)).background(Color(0x33FFFFFF)).padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             DockIcon("📁", Color(0xFF0078D4), open == "root") { onOpen("root") }
             DockIcon("{ }", Color(0xFF1E1E1E), open == "code") { onOpen("code") }
             DockIcon(">_", Color(0xFF14181F), open == "term") { onOpen("term") }
             DockIcon("▦", Color(0xFF3B4252), false, onApps)
+            if (pinned.isNotEmpty()) Box(Modifier.width(1.dp).height(36.dp).background(Color(0x44FFFFFF)))
+            pinned.forEach { a ->
+                Image(
+                    a.icon, contentDescription = a.label,
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(11.dp)).clickable {
+                        ctx.packageManager.getLaunchIntentForPackage(a.pkg)?.let { ctx.startActivity(it) }
+                    }
+                )
+            }
         }
     }
 }
@@ -241,11 +255,20 @@ fun Dock(open: String?, onOpen: (String) -> Unit, onApps: () -> Unit) {
 @Composable
 fun DockIcon(glyph: String, bg: Color, active: Boolean, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick)) {
-        Box(Modifier.size(50.dp).clip(RoundedCornerShape(13.dp)).background(bg), contentAlignment = Alignment.Center) {
-            Text(glyph, color = Color.White, fontSize = 20.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(bg), contentAlignment = Alignment.Center) {
+            Text(glyph, color = Color.White, fontSize = 17.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
         }
         Box(Modifier.padding(top = 3.dp).size(4.dp).clip(CircleShape).background(if (active) Color.White else Color.Transparent))
     }
+}
+
+fun loadPins(c: Context): List<String> =
+    (c.getSharedPreferences("kith", Context.MODE_PRIVATE).getString("pins", "") ?: "").split(",").filter { it.isNotEmpty() }
+
+fun togglePin(c: Context, cur: List<String>, pkg: String): List<String> {
+    val n = if (pkg in cur) cur - pkg else (cur + pkg).takeLast(2)
+    c.getSharedPreferences("kith", Context.MODE_PRIVATE).edit().putString("pins", n.joinToString(",")).apply()
+    return n
 }
 
 class AppEntry(val label: String, val pkg: String, val icon: ImageBitmap)
@@ -259,12 +282,11 @@ fun loadApps(c: Context): List<AppEntry> {
         .sortedBy { it.label.lowercase() }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Launchpad(onClose: () -> Unit) {
+fun Launchpad(apps: List<AppEntry>, pins: List<String>, onPin: (String) -> Unit, onClose: () -> Unit) {
     val ctx = LocalContext.current
-    var apps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
     var q by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { apps = withContext(Dispatchers.Default) { loadApps(ctx) } }
     val mono = FontFamily.Monospace
     Column(Modifier.fillMaxSize().background(Color(0xEE0B0E14)).padding(16.dp)) {
         BasicTextField(
@@ -278,18 +300,21 @@ fun Launchpad(onClose: () -> Unit) {
                 }
             }
         )
-        Spacer(Modifier.height(14.dp))
+        Text("long-press an app to pin it to the dock (max 2)", color = K.dim, fontSize = 11.sp, fontFamily = mono, modifier = Modifier.padding(vertical = 8.dp))
         LazyVerticalGrid(columns = GridCells.Fixed(4), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             items(apps.filter { it.label.contains(q, ignoreCase = true) }) { a ->
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable {
-                        ctx.packageManager.getLaunchIntentForPackage(a.pkg)?.let { ctx.startActivity(it) }
-                        onClose()
-                    }
+                    modifier = Modifier.combinedClickable(
+                        onClick = {
+                            ctx.packageManager.getLaunchIntentForPackage(a.pkg)?.let { ctx.startActivity(it) }
+                            onClose()
+                        },
+                        onLongClick = { onPin(a.pkg) }
+                    )
                 ) {
                     Image(a.icon, contentDescription = a.label, modifier = Modifier.size(52.dp))
-                    Text(a.label, color = K.text, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text((if (a.pkg in pins) "📌 " else "") + a.label, color = K.text, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

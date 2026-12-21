@@ -49,7 +49,7 @@ private val KW = Regex("""\b(?:and|as|assert|async|await|break|class|continue|de
 private val BUILTIN = Regex("""\b(?:print|len|range|int|str|float|list|dict|set|tuple|open|input|enumerate|zip|map|filter|sum|min|max|abs|sorted|type|isinstance|self)\b""")
 private val NUM = Regex("""\b\d+(?:\.\d+)?\b""")
 private val DEF = Regex("""\b(?:def|class)\s+([A-Za-z_]\w*)""")
-private val STR = Regex(""""{3}[\s\S]*?"{3}|'{3}[\s\S]*?'{3}|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""")
+private val STR = Regex("""\x22{3}[\s\S]*?\x22{3}|'{3}[\s\S]*?'{3}|\x22(?:\\.|[^\x22\\\n])*\x22|'(?:\\.|[^'\\\n])*'""")
 private val COM = Regex("""#[^\n]*""")
 
 private fun AnnotatedString.Builder.mark(src: String, re: Regex, c: Color, g: Int = 0) {
@@ -91,6 +91,8 @@ fun CodehubApp(initialPath: String?, onClose: () -> Unit) {
     var tf by remember(current) { mutableStateOf(TextFieldValue(loaded ?: "")) }
     var showFiles by remember { mutableStateOf(false) }
     var newFile by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var fontSp by remember { mutableIntStateOf(13) }
 
     // Autosave (only when the file was read successfully)
     LaunchedEffect(current, tf.text) {
@@ -126,7 +128,7 @@ fun CodehubApp(initialPath: String?, onClose: () -> Unit) {
         } else tf = n
     }
 
-    val style = TextStyle(color = CText, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 20.sp)
+    val style = TextStyle(color = CText, fontFamily = FontFamily.Monospace, fontSize = fontSp.sp, lineHeight = (fontSp + 7).sp)
     val before = tf.text.substring(0, tf.selection.start.coerceIn(0, tf.text.length))
     val ln = before.count { it == '\n' } + 1
     val col = before.length - (before.lastIndexOf('\n') + 1) + 1
@@ -141,6 +143,9 @@ fun CodehubApp(initialPath: String?, onClose: () -> Unit) {
             Tool("☰ Files") { files = listPy(dir); showFiles = !showFiles }
             Tool("＋ New") { newFile = true }
             Tool("⬇ Download") { flush(); saver.launch(current.name) }
+            Tool("A−") { if (fontSp > 9) fontSp-- }
+            Tool("A+") { if (fontSp < 22) fontSp++ }
+            Tool("🗑 Delete") { confirmDelete = true }
         }
         if (showFiles) {
             Column(Modifier.fillMaxWidth().heightIn(max = 160.dp).background(CPanel).verticalScroll(rememberScrollState())) {
@@ -155,7 +160,7 @@ fun CodehubApp(initialPath: String?, onClose: () -> Unit) {
         }
         // Tab
         Row(Modifier.fillMaxWidth().background(CPanel)) {
-            Box(Modifier.background(CBg).border(width = 0.dp, color = Color.Transparent).padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Box(Modifier.background(CBg).padding(horizontal = 14.dp, vertical = 8.dp)) {
                 Text("🐍 ${current.name}", color = Color.White, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
             }
         }
@@ -195,6 +200,26 @@ fun CodehubApp(initialPath: String?, onClose: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Text("Ln $ln, Col $col   UTF-8   Autosave", color = Color.White, fontSize = 11.sp)
         }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete ${current.name}?") },
+            text = { Text("This can't be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    if (current.parentFile?.path == dir.path) {
+                        current.delete()
+                        if (listPy(dir).isEmpty()) File(dir, "main.py").writeText(STARTER)
+                        files = listPy(dir)
+                        current = files.first()
+                    } else Toast.makeText(ctx, "Only Codehub files can be deleted here", Toast.LENGTH_SHORT).show()
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+        )
     }
 
     if (newFile) {

@@ -1,6 +1,7 @@
 package com.kith.launcher
 
 import android.os.Build
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -99,6 +100,8 @@ fun TerminalApp(onClose: () -> Unit) {
     var input by remember { mutableStateOf("") }
     val list = rememberLazyListState()
     val focus = remember { FocusRequester() }
+    val history = remember { mutableStateListOf<String>() }
+    var hIdx by remember { mutableIntStateOf(-1) }
     val mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp)
 
     LaunchedEffect(lines.size) { if (lines.isNotEmpty()) list.animateScrollToItem(lines.size - 1) }
@@ -107,6 +110,8 @@ fun TerminalApp(onClose: () -> Unit) {
     fun submit() {
         val cmd = input.trim()
         input = ""
+        hIdx = -1
+        if (cmd.isNotEmpty()) history.add(cmd)
         lines.add(promptStr(cwd, home, cmd))
         if (cmd.isEmpty()) return
         scope.launch {
@@ -150,6 +155,26 @@ fun TerminalApp(onClose: () -> Unit) {
     MacWindow("kith@android: " + shortPath(cwd, home), Color(0xB3090C12), onClose) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp), state = list) {
             items(lines.size) { i -> Text(lines[i], style = mono) }
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
+            listOf("↑", "↓", "|", "/", "~", "-", ".", "&&").forEach { k ->
+                Text(
+                    k, color = K.dim, style = mono.copy(fontSize = 14.sp),
+                    modifier = Modifier.clickable {
+                        when (k) {
+                            "↑" -> if (history.isNotEmpty()) {
+                                hIdx = if (hIdx == -1) history.lastIndex else maxOf(0, hIdx - 1)
+                                input = history[hIdx]
+                            }
+                            "↓" -> if (hIdx != -1) {
+                                if (hIdx < history.lastIndex) { hIdx++; input = history[hIdx] } else { hIdx = -1; input = "" }
+                            }
+                            else -> input += k
+                        }
+                        Unit
+                    }.padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(promptStr(cwd, home, ""), style = mono)
