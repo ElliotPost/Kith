@@ -32,6 +32,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -317,6 +319,14 @@ fun CodehubContent(
                 EditorChip("A−") { if (fontSp > 10) fontSp-- }
                 EditorChip("A+") { if (fontSp < 22) fontSp++ }
                 EditorChip("Delete", icon = KIcon.TRASH, danger = true) { confirmDelete = true }
+                if (imeVisible) {
+                    val kb = LocalSoftwareKeyboardController.current
+                    val fm = LocalFocusManager.current
+                    EditorChip("Done", active = true) {
+                        kb?.hide()
+                        fm.clearFocus()
+                    }
+                }
             }
 
             // Mobile slide-down file list

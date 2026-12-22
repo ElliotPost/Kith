@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -250,6 +252,8 @@ fun TerminalContent(
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val clipboard = LocalClipboardManager.current
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val accent = LocalKithAccent.current
     val imeVisible = rememberImeVisible()
 
@@ -599,6 +603,23 @@ fun TerminalContent(
                             fontWeight = FontWeight.Medium
                         )
                     }
+                }
+            }
+
+            if (imeVisible) {
+                Box(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(cs.surfaceContainerHighest)
+                        .clickable {
+                            keyboard?.hide()
+                            focusManager.clearFocus()
+                        }
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Hide", color = cs.onSurfaceVariant, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
                 }
             }
 

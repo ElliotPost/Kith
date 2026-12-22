@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -323,9 +325,13 @@ fun KGlyph(
     color: Color = K.text,
     size: Dp = 18.dp,
     modifier: Modifier = Modifier,
-    strokeRatio: Float = 0.10f
+    strokeRatio: Float = 0.10f,
+    contentDescription: String? = null
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    val a11yMod = if (contentDescription != null) {
+        modifier.semantics { this.contentDescription = contentDescription }
+    } else modifier
+    Canvas(modifier = a11yMod.size(size)) {
         val w = this.size.width
         val h = this.size.height
         val sw = (w * strokeRatio).coerceAtLeast(1.4f)

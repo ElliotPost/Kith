@@ -44,10 +44,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -431,15 +434,17 @@ fun DesktopShell(
                     )
                 }
 
-                Spacer(Modifier.width(8.dp))
-                BatteryPill(battery)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    SimpleDateFormat("HH:mm", Locale.getDefault()).format(now),
-                    color = cs.onSurface,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                if (!useLeftRail) {
+                    Spacer(Modifier.width(8.dp))
+                    BatteryPill(battery)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        SimpleDateFormat("HH:mm", Locale.getDefault()).format(now),
+                        color = cs.onSurface,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
             HorizontalDivider(
                 thickness = 0.5.dp,
@@ -604,11 +609,19 @@ fun DesktopShell(
             }
         }
 
-        // Kith Menu Dropdown
+        // Kith Menu Dropdown (anchored top-left to Kith button)
         AnimatedVisibility(
             visible = kithMenuOpen,
-            enter = fadeIn(tween(110)) + scaleIn(initialScale = 0.96f, animationSpec = KMotion.springSnappy(reduceMotion)),
-            exit = fadeOut(tween(90)),
+            enter = fadeIn(tween(110)) + scaleIn(
+                initialScale = 0.92f,
+                transformOrigin = TransformOrigin(0f, 0f),
+                animationSpec = KMotion.springSnappy(reduceMotion)
+            ),
+            exit = fadeOut(tween(90)) + scaleOut(
+                targetScale = 0.94f,
+                transformOrigin = TransformOrigin(0f, 0f),
+                animationSpec = tween(90)
+            ),
             modifier = Modifier.align(Alignment.TopStart).padding(top = (topBarH + 4f).dp, start = 10.dp)
         ) {
             M3DropdownCard(width = 216.dp) {
@@ -626,11 +639,19 @@ fun DesktopShell(
             }
         }
 
-        // Window Management Dropdown
+        // Window Management Dropdown (anchored top-left to Window trigger)
         AnimatedVisibility(
             visible = windowMenuOpen,
-            enter = fadeIn(tween(110)) + scaleIn(initialScale = 0.96f, animationSpec = KMotion.springSnappy(reduceMotion)),
-            exit = fadeOut(tween(90)),
+            enter = fadeIn(tween(110)) + scaleIn(
+                initialScale = 0.92f,
+                transformOrigin = TransformOrigin(0.25f, 0f),
+                animationSpec = KMotion.springSnappy(reduceMotion)
+            ),
+            exit = fadeOut(tween(90)) + scaleOut(
+                targetScale = 0.94f,
+                transformOrigin = TransformOrigin(0.25f, 0f),
+                animationSpec = tween(90)
+            ),
             modifier = Modifier.align(Alignment.TopStart).padding(top = (topBarH + 4f).dp, start = 156.dp)
         ) {
             M3DropdownCard(width = 200.dp) {
@@ -663,11 +684,19 @@ fun DesktopShell(
             }
         }
 
-        // Quick Settings Popover
+        // Quick Settings Popover (anchored top-right to sliders trigger)
         AnimatedVisibility(
             visible = controlCenterOpen,
-            enter = fadeIn(tween(130)) + scaleIn(initialScale = 0.96f, animationSpec = KMotion.springSnappy(reduceMotion)),
-            exit = fadeOut(tween(90)),
+            enter = fadeIn(tween(130)) + scaleIn(
+                initialScale = 0.92f,
+                transformOrigin = TransformOrigin(1f, 0f),
+                animationSpec = KMotion.springSnappy(reduceMotion)
+            ),
+            exit = fadeOut(tween(90)) + scaleOut(
+                targetScale = 0.94f,
+                transformOrigin = TransformOrigin(1f, 0f),
+                animationSpec = tween(90)
+            ),
             modifier = Modifier.align(Alignment.TopEnd).padding(top = (topBarH + 4f).dp, end = 10.dp)
         ) {
             ControlCenterPopover(
@@ -762,6 +791,7 @@ private fun M3ShelfIcon(
             .padding(horizontal = 4.dp)
             .width(52.dp)
             .clip(RoundedCornerShape(12.dp))
+            .semantics { contentDescription = label }
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -896,13 +926,14 @@ private fun DesktopLauncherTile(
 
 @Composable
 private fun MiniStatPill(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(Color.White.copy(alpha = 0.05f))
+            .background(cs.surfaceContainerHighest.copy(alpha = 0.7f))
             .padding(horizontal = 7.dp, vertical = 5.dp)
     ) {
-        Text(label, color = K.muted, fontSize = 8.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
+        Text(label, color = cs.onSurfaceVariant, fontSize = 8.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
         Text(value, color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
     }
 }
@@ -930,7 +961,7 @@ private fun MenuItemRow(label: String, enabled: Boolean = true, onClick: () -> U
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp)
     ) {
-        Text(label, color = if (enabled) cs.onSurface else K.muted, fontSize = 12.5.sp)
+        Text(label, color = if (enabled) cs.onSurface else cs.onSurfaceVariant.copy(alpha = 0.5f), fontSize = 12.5.sp)
     }
 }
 
@@ -941,20 +972,21 @@ private fun MenuDivider() {
 
 @Composable
 fun BatteryPill(battery: BatteryStatus) {
+    val cs = MaterialTheme.colorScheme
     val fill = when {
         battery.charging -> K.green
-        battery.pct <= 20 -> K.red
-        else -> K.text
+        battery.pct <= 20 -> cs.error
+        else -> cs.onSurface
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text("${battery.pct}%", color = K.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        Text("${battery.pct}%", color = cs.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.Medium)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
                     .width(20.dp)
                     .height(10.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .border(1.dp, K.textSecondary.copy(alpha = 0.65f), RoundedCornerShape(3.dp))
+                    .border(1.dp, cs.onSurfaceVariant.copy(alpha = 0.7f), RoundedCornerShape(3.dp))
                     .padding(1.5.dp)
             ) {
                 Box(
@@ -971,7 +1003,7 @@ fun BatteryPill(battery: BatteryStatus) {
                     .width(1.5.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(1.dp))
-                    .background(K.textSecondary.copy(alpha = 0.6f))
+                    .background(cs.onSurfaceVariant.copy(alpha = 0.65f))
             )
         }
     }
@@ -1090,13 +1122,13 @@ private fun ControlCenterPopover(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.04f))
+                    .background(cs.surfaceContainerHighest.copy(alpha = 0.6f))
                     .padding(horizontal = 10.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("RAM ${(mem.fraction * 100).roundToInt()}%", color = K.dim, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace)
-                Text("BAT ${battery.pct}%", color = K.dim, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace)
-                Text("UP ${formatUptime()}", color = K.dim, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace)
+                Text("RAM ${(mem.fraction * 100).roundToInt()}%", color = cs.onSurfaceVariant, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace)
+                Text("BAT ${battery.pct}%", color = cs.onSurfaceVariant, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace)
+                Text("UP ${formatUptime()}", color = cs.onSurfaceVariant, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace)
             }
         }
     }
@@ -1123,6 +1155,8 @@ private fun M3DesktopWindow(
     val cs = MaterialTheme.colorScheme
     val latestState by rememberUpdatedState(state)
     var currentSnapZone by remember { mutableStateOf(SnapZone.NONE) }
+    var isDragging by remember { mutableStateOf(false) }
+    var isResizing by remember { mutableStateOf(false) }
 
     val targetX = if (state.maximized || compactIme) 0f else state.xDp
     val targetY = if (state.maximized || compactIme) 0f else state.yDp
@@ -1141,10 +1175,15 @@ private fun M3DesktopWindow(
     )
     if (alpha <= 0.01f && state.minimized) return
 
-    val ax by animateDpAsState(targetX.dp, KMotion.dpSpring(reduceMotion), label = "wx")
-    val ay by animateDpAsState(targetY.dp, KMotion.dpSpring(reduceMotion), label = "wy")
-    val aw by animateDpAsState(targetW.dp, KMotion.dpSpring(reduceMotion), label = "ww")
-    val ah by animateDpAsState(targetH.dp, KMotion.dpSpring(reduceMotion), label = "wh")
+    // True 1:1 direct manipulation during active drag/resize; spring settle only on release/snap/maximize
+    val animX by animateDpAsState(targetX.dp, KMotion.dpSpring(reduceMotion), label = "wx")
+    val animY by animateDpAsState(targetY.dp, KMotion.dpSpring(reduceMotion), label = "wy")
+    val animW by animateDpAsState(targetW.dp, KMotion.dpSpring(reduceMotion), label = "ww")
+    val animH by animateDpAsState(targetH.dp, KMotion.dpSpring(reduceMotion), label = "wh")
+    val ax = if (isDragging) targetX.dp else animX
+    val ay = if (isDragging) targetY.dp else animY
+    val aw = if (isResizing) targetW.dp else animW
+    val ah = if (isResizing) targetH.dp else animH
     val winRadius = if (state.maximized || compactIme) 0.dp else 16.dp
 
     Column(
@@ -1196,14 +1235,19 @@ private fun M3DesktopWindow(
                     .background(if (isFocused) cs.surfaceContainer else cs.surfaceContainerLow)
                     .pointerInput(state.kind, state.maximized, contentW, usableH) {
                         detectDragGestures(
-                            onDragStart = { onFocus() },
+                            onDragStart = {
+                                isDragging = true
+                                onFocus()
+                            },
                             onDragEnd = {
+                                isDragging = false
                                 if (currentSnapZone != SnapZone.NONE) {
                                     onSnapCommit(currentSnapZone)
                                     currentSnapZone = SnapZone.NONE
                                 }
                             },
                             onDragCancel = {
+                                isDragging = false
                                 currentSnapZone = SnapZone.NONE
                                 onSnapPreview(SnapZone.NONE)
                             },
@@ -1261,7 +1305,12 @@ private fun M3DesktopWindow(
                         .size(22.dp)
                         .pointerInput(state.kind, contentW, usableH) {
                             detectDragGestures(
-                                onDragStart = { onFocus() },
+                                onDragStart = {
+                                    isResizing = true
+                                    onFocus()
+                                },
+                                onDragEnd = { isResizing = false },
+                                onDragCancel = { isResizing = false },
                                 onDrag = { change, dragAmount ->
                                     change.consume()
                                     val cur = latestState
@@ -1299,6 +1348,7 @@ private fun WindowCaptionButton(
         modifier = Modifier
             .size(30.dp)
             .clip(RoundedCornerShape(8.dp))
+            .semantics { contentDescription = desc }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
