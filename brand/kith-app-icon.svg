@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="t">
+  <title id="t">Kith app icon</title>
+  <defs>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="256" y2="256">
+      <stop offset="0%" stop-color="#1A263C"/>
+      <stop offset="52%" stop-color="#0D1422"/>
+      <stop offset="100%" stop-color="#06090F"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="72%" cy="28%" r="60%">
+      <stop offset="0%" stop-color="#FF9E4A" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#FF9E4A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cool" cx="20%" cy="82%" r="58%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="112" y1="184" x2="222" y2="34">
+      <stop offset="0%" stop-color="#F25C1F"/>
+      <stop offset="55%" stop-color="#FF9A44"/>
+      <stop offset="100%" stop-color="#FFCF91"/>
+    </linearGradient>
+    <linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="32" y1="32" x2="94" y2="228">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#C2D4EA"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="256">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="256" height="256" rx="56" fill="url(#bg)"/>
+  <rect x="0" y="0" width="256" height="256" rx="56" fill="url(#glow)"/>
+  <rect x="0" y="0" width="256" height="256" rx="56" fill="url(#cool)"/>
+  <rect x="2" y="2" width="252" height="252" rx="54" fill="none" stroke="url(#rim)" stroke-width="2"/>
+  <g transform="translate(38, 36) scale(0.703125)">
+    <path fill="url(#stem)" d="M50 32 C68 32 88 52 94 80 V206 C94 218 84 228 72 228 H54 C42 228 32 218 32 206 V50 C32 40 40 32 50 32 Z"/>
+    <path fill="url(#tail)" d="M112 126 C112 80 152 34 212 32 C220 32 225 39 223 47 C210 92 178 118 148 134 L222 208 C229 215 224 228 214 228 H176 C168 228 161 225 156 220 L112 176 Z"/>
+    <path fill="#FFF4E5" fill-opacity="0.88" d="M 146.1 56.4 C 163.1 42.3 185.6 32.9 212.0 32.0 C 220.0 32.0 225.0 39.0 223.0 47.0 C 217.3 66.8 207.9 82.9 196.6 96.1 Q 188.0 68.0 146.1 56.4 Z"/>
+  </g>
+</svg>

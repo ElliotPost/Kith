@@ -15,9 +15,11 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_kith"
-        android:label="Kith"
+        android:icon="@mipmap/ic_kith"
+        android:roundIcon="@mipmap/ic_kith_round"
+        android:label="@string/app_name"
         android:requestLegacyExternalStorage="true"
+        android:supportsRtl="true"
         android:theme="@style/Theme.Kith">
 
         <activity
